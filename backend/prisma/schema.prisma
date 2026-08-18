@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  links Link[]
+
+  @@map("users")
+}
+
+model Link {
+  id          String   @id @default(uuid())
+  shortCode   String   @unique @map("short_code")
+  originalUrl String   @map("original_url") @db.Text
+  userId      String?  @map("user_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clicks Click[]
+
+  @@index([shortCode])
+  @@index([userId])
+  @@index([userId, originalUrl])
+  @@map("links")
+}
+
+model Click {
+  id        String   @id @default(uuid())
+  linkId    String   @map("link_id")
+  timestamp DateTime @default(now())
+  referrer  String?  @db.VarChar(500)
+  userAgent String?  @map("user_agent") @db.Text
+  browser   String?  @db.VarChar(100)
+  os        String?  @db.VarChar(100)
+  country   String?  @db.VarChar(100)
+  ip        String?  @db.VarChar(45)
+
+  link Link @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId])
+  @@index([linkId, timestamp])
+  @@map("clicks")
+}
